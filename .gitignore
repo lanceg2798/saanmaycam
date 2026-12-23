@@ -1,0 +1,25 @@
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Production build
+dist/
+
+# Local evidence uploads
+private_uploads/
+private_uploads_backup/
+
+# Database backups
+*.dump
+*.sql
+*.backup
+
+# TypeScript build cache
+*.tsbuildinfo
+
+# Logs
+*.log
