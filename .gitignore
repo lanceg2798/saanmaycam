@@ -23,3 +23,7 @@ private_uploads_backup/
 
 # Logs
 *.log
+
+# Temporary review files
+geojson-files.txt
+staged-review.txt
