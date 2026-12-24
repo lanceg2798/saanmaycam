@@ -1,35 +1,33 @@
+
 import dotenv from 'dotenv'
 import { randomBytes, timingSafeEqual } from 'crypto'
+import path from 'node:path'
+
 dotenv.config()
 
 import express from 'express'
-import cors from 'cors'
 import { pool } from './db'
 import authRouter from './auth'
 import cookieParser from 'cookie-parser'
 import adminRouter from './routes/admin'
-import submissionsRouter from './routes/submissions'  
+import submissionsRouter from './routes/submissions'
 import notificationsRouter from './routes/notifications'
 
 const app = express()
 const PORT = process.env.PORT || 3001
 
-app.use(cors({
-  origin: 'http://localhost:5173',
-  credentials: true,
-}))
-
 app.use(express.json())
 app.use(cookieParser())
+
 const csrfProtection = (
   req: express.Request,
   res: express.Response,
   next: express.NextFunction
 ) => {
-
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
-  return next()
-}
+    return next()
+  }
+
   const cookieToken = req.cookies?.csrf_token
   const headerToken = req.headers['x-csrf-token']
 
@@ -58,6 +56,7 @@ const csrfProtection = (
 
   next()
 }
+
 app.get('/api/csrf', (_req, res) => {
   const csrfToken = randomBytes(32).toString('hex')
 
@@ -74,40 +73,19 @@ app.get('/api/csrf', (_req, res) => {
     csrfToken,
   })
 })
+
 app.use('/api/auth', csrfProtection, authRouter)
 app.use('/api/admin', csrfProtection, adminRouter)
 app.use('/api/submissions', csrfProtection, submissionsRouter)
 app.use('/api/notifications', csrfProtection, notificationsRouter)
 
-// API health check
 app.get('/api/health', (_req, res) => {
   res.json({
     success: true,
-    message: 'CCTV Connect PH API is running!',
+    message: 'SaanMayCam API is running!',
   })
 })
 
-// PostgreSQL connection test
-app.get('/api/db-test', async (_req, res) => {
-  try {
-    const result = await pool.query('SELECT NOW() AS current_time')
-
-    res.json({
-      success: true,
-      message: 'PostgreSQL connection successful!',
-      time: result.rows[0].current_time,
-    })
-  } catch (error) {
-    console.error('Database connection failed:', error)
-
-    res.status(500).json({
-      success: false,
-      message: 'PostgreSQL connection failed.',
-    })
-  }
-})
-
-// Get publicly approved organizations
 app.get('/api/organizations', async (_req, res) => {
   try {
     const result = await pool.query(`
@@ -149,7 +127,20 @@ app.get('/api/organizations', async (_req, res) => {
   }
 })
 
-// Start server
+// Serve the built React frontend.
+app.use(express.static(path.resolve('dist')))
+
+// Send non-API page requests to the React application.
+app.use((req, res, next) => {
+  if (req.method !== 'GET' || req.path.startsWith('/api')) {
+    return next()
+  }
+
+  res.sendFile(path.resolve('dist/index.html'), (error) => {
+    if (error) next(error)
+  })
+})
+
 app.listen(PORT, () => {
-  console.log(`CCTV Connect PH API running at http://localhost:${PORT}`)
+  console.log(`SaanMayCam server running on port ${PORT}`)
 })
